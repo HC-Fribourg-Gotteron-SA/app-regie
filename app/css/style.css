@@ -834,6 +834,20 @@ body.fenetre-ouverte { overflow: hidden; }
 .ros-barre { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: center; margin-bottom: 1rem; }
 /* face-off, horloge et compte à rebours restent visibles quand on fait défiler (demandé par Léa le 03.10.2026) */
 .page-ros .ros-barre { position: sticky; top: 0; z-index: 20; box-shadow: 0 4px 14px rgba(15, 34, 64, .12); }
+/* Téléphone (01.12.2026, Léa) : on garde face-off, horloge et compte à rebours, mais en petit sur une ligne,
+   pour laisser la place aux lignes du run of show ; Modifier / Imprimer cachés */
+@media (max-width: 700px) {
+  .page-ros .ros-barre { gap: .2rem .7rem; padding: .35rem .6rem; margin-bottom: .5rem; }
+  .page-ros .ros-face-off { padding: .1rem .45rem; gap: .3rem; font-size: .8rem; }
+  .page-ros .ros-face-off strong { font-size: 1rem; }
+  .page-ros .ros-horloge strong { font-size: 1.05rem; }
+  .page-ros .ros-horloge .petit { font-size: .72rem; }
+  .page-ros .ros-reperes { flex: 0 1 auto; gap: .3rem; }
+  .page-ros .ros-lancement { gap: .2rem .5rem; font-size: .8rem; }
+  .page-ros .ros-lancement .btn { font-size: .85rem; padding: .3rem .6rem; }
+  .page-ros .ros-outils { display: none; }
+  .page-ros .ros-tableau { font-size: .85rem; }
+}
 .ros-horloge strong { font-size: 1.6rem; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
 .ros-reperes { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; flex: 1; }
 .ros-outils { display: flex; gap: .5rem; }
