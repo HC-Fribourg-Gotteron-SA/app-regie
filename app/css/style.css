@@ -836,7 +836,7 @@ body.fenetre-ouverte { overflow: hidden; }
 .page-ros .ros-barre { position: sticky; top: 0; z-index: 20; box-shadow: 0 4px 14px rgba(15, 34, 64, .12); }
 /* Téléphone (01.12.2026, Léa) : on garde face-off, horloge et compte à rebours, mais en petit sur une ligne,
    pour laisser la place aux lignes du run of show ; Modifier / Imprimer cachés */
-@media (max-width: 1000px) {
+@media (max-width: 1000px), (max-height: 500px) {
   /* seulement le chrono (heure + compte à rebours) : face-off, lancements, Modifier / Imprimer cachés (Léa, 01.12.2026) */
   .page-ros .ros-barre { gap: .2rem .7rem; padding: .3rem .6rem; margin-bottom: .5rem; }
   .page-ros .ros-reperes, .page-ros .ros-lancement, .page-ros .ros-outils { display: none !important; }
