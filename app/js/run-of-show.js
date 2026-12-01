@@ -158,7 +158,7 @@ function afficherLignes() {
   // lecture : pas de N°, colonnes de temps étroites (format court), le texte prend la place (Léa, 03.10.2026)
   $('tableau').classList.add('ros-lecture');
   $('entete').innerHTML = `<tr><th class="ros-col-temps">Heure</th><th class="ros-col-temps">Compte à rebours</th>
-    <th class="ros-col-temps">Durée</th>${cols.map(([, t]) => `<th>${t}</th>`).join('')}</tr>`;
+    <th class="ros-col-temps">Durée</th>${cols.map(([c, t]) => `<th class="ros-l-${c}">${t}</th>`).join('')}</tr>`;
   $('lignes').innerHTML = etat.lignes.length ? etat.lignes.map((l, i) => {
     if (l.est_section) return `<tr class="ros-section" data-rang="${i}"><td colspan="${nb}">${echapper(l.action || '')}${
       heures[i].lancee ? ` <span class="ros-lance">✓ lancé à ${heureMin(heures[i].heure)}</span>`
@@ -173,7 +173,7 @@ function afficherLignes() {
         : echapper(heureCourteLigne(t.heure))}</td>
       <td class="ros-heure">${echapper(avecHeure ? tempsCourt(t.compte) : t.compte)}</td>
       <td class="ros-heure">${l.duree_s ? tempsCourt(formatHMS(l.duree_s)) : '-'}</td>
-      ${cols.map(([c]) => `<td class="${c === 'action' ? 'ros-action' : 'petit'}">${c === 'lien' ? lienCliquable(l.lien) : texte(l[c])}</td>`).join('')}
+      ${cols.map(([c]) => `<td class="ros-l-${c} ${c === 'action' ? 'ros-action' : 'petit'}">${c === 'lien' ? lienCliquable(l.lien) : texte(l[c])}</td>`).join('')}
     </tr>`;
   }).join('') : `<tr><td colspan="${nb}" class="doux">Aucune ligne pour l’instant.</td></tr>`;
 }
