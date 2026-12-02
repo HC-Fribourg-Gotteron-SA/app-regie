@@ -1,7 +1,7 @@
 // Espace Digital (16.10.2026, migration 55) : Programme de match, Bannière app, Parrainage joueur.
 // Léa gère le digital, toujours reçu du Sponsoring par la même demande. Pas de diffusion Colosseo :
 // des « éléments » (digital_elements) avec des cases « c'est mis » (programme, app, site, vidéotron).
-import { sb, exigerConnexion, echapper, dateCourte, notifier, vueDigital, listeDigital } from './app.js';
+import { sb, exigerConnexion, echapper, dateCourte, notifier, vueDigital, listeDigital, nomFichierSur } from './app.js';
 import { carteTraitement, CHAMPS_A_TRAITER } from './traitement.js';
 import { ouvrirAjoutDigital } from './ajout-digital.js';
 
@@ -127,6 +127,51 @@ const remarque = (el) => el.remarque ?`<div class="doux petit" style="white-spac
 const sponsor = (el) => `<strong>${echapper(el.sponsor?.nom || '—')}</strong>${
   el.demande?.id ? ` <a class="petit" href="demandes.html?id=${el.demande.id}">demande →</a>` : ''}`;
 
+// Programme de match : visuel reçu après coup (02.12.2026, option A de Léa) — déposé sur la pub d'un match, et
+// (case cochée par défaut) aussi sur les autres matchs à venir du même sponsor qui n'ont pas encore de visuel.
+// « Remplacer » met un autre visuel à la place (« c'est mis » de cette pub remis à zéro). Régie / admin.
+function visuelProgramme(el) {
+  const a = (el.fichiers || []).length > 0;
+  if (!estRegie) return a ? fichiers(el) : '<span class="badge badge-a-venir">⏳ visuel pas reçu</span>';
+  return `${a ? fichiers(el) : '<span class="badge badge-a-venir">⏳ visuel pas reçu</span>'}
+    <div class="zone-depot zone-compacte petit" data-depot-programme="${el.id}" style="margin-top:.3rem;padding:.3rem .5rem">
+      ${a ? 'Remplacer : glisser le visuel ici' : 'Glisser le visuel ici'} ou <u>choisir</u>
+      <input type="file" hidden data-fichier-programme>
+      ${a ? '' : `<label class="petit" style="display:block;margin:.2rem 0 0" title="Les autres pubs à venir de ce sponsor sans visuel">
+        <input type="checkbox" data-tous-matchs checked> aussi pour ses autres matchs à venir sans visuel</label>`}
+    </div>`;
+}
+
+async function deposerVisuelProgramme(zone, fichier) {
+  if (!fichier) return;
+  const el = etat.elements.find(x => x.id === zone.dataset.depotProgramme);
+  if (!el) return;
+  const remplacer = (el.fichiers || []).length > 0;
+  const tous = !remplacer && zone.querySelector('[data-tous-matchs]')?.checked;
+  zone.firstChild.textContent = `Envoi de ${fichier.name}…`;
+  const chemin = `digital/programme/${el.sponsor_id || 'sans-sponsor'}/${Date.now().toString(36)}-${nomFichierSur(fichier.name)}`;
+  const { error: e1 } = await sb.storage.from('assets').upload(chemin, fichier, { upsert: false, contentType: fichier.type || undefined });
+  if (e1) { notifier(`Envoi impossible : ${e1.message}`, 'erreur'); return charger(); }
+  const f = [{ chemin, nom: fichier.name, taille: fichier.size, mime: fichier.type || null }];
+  const debut = new Date(); debut.setHours(0, 0, 0, 0);
+  const cibles = [el, ...(tous ? etat.elements.filter(x => x.id !== el.id && x.sponsor_id && x.sponsor_id === el.sponsor_id
+    && !(x.fichiers || []).length && x.match && new Date(x.match.date_heure) >= debut) : [])];
+  for (const x of cibles) {
+    const fait = { ...(x.fait || {}) };
+    if (remplacer) delete fait.programme;          // nouveau visuel : à remettre dans le programme
+    const { error } = await sb.from('digital_elements').update({ fichiers: f, fait }).eq('id', x.id);
+    if (error) { notifier(`Visuel non enregistré : ${error.message}`, 'erreur'); return charger(); }
+  }
+  if (el.sponsor_id) {
+    const { error: e2 } = await sb.from('documents_sponsors').insert({ sponsor_id: el.sponsor_id, produit_id: el.produit_id,
+      role: 'visuel', nom: fichier.name, storage_path: chemin, mime: fichier.type || null, taille_octets: fichier.size,
+      notes: 'Visuel du programme de match' });
+    if (e2) console.warn('Dossier sponsor non mis à jour :', e2.message);
+  }
+  notifier(remplacer ? 'Visuel remplacé' : `Visuel ajouté${cibles.length > 1 ? ` sur ${cibles.length} matchs` : ''}`);
+  await charger();
+}
+
 // ---------------------------------------------------------------------
 // Programme de match : par match, alerte au-delà de 3 pubs
 // ---------------------------------------------------------------------
@@ -169,7 +214,7 @@ function vueProgramme() {
           <div class="programme-pub">
             <div class="programme-sponsor">${sponsor(el)}${remarque(el)}</div>
             <span class="badge">${el.format === 'pleine' ? 'Page pleine' : el.format === 'demi' ? 'Demi-page' : 'format ?'}</span>
-            <div>${fichiers(el)}</div>
+            <div>${visuelProgramme(el)}</div>
             <div>${cases(el)}</div>
             <div class="programme-commentaire">${commentaire(el)}</div>
           </div>`).join('') : '<p class="doux petit" style="margin:.4rem 0 0">Aucune pub</p>'}
@@ -345,6 +390,23 @@ $('contenu').addEventListener('change', async (e) => {
 });
 
 $('btn-ajouter').addEventListener('click', () => ouvrirAjoutDigital(etat.produit, charger));
+
+// dépôt du visuel d'une pub du programme : clic, choix du fichier, glisser-déposer
+$('contenu').addEventListener('click', (e) => {
+  const z = e.target.closest('[data-depot-programme]');
+  if (z && !e.target.closest('label, input')) z.querySelector('[data-fichier-programme]').click();
+});
+$('contenu').addEventListener('change', (e) => {
+  if (e.target.matches('[data-fichier-programme]')) deposerVisuelProgramme(e.target.closest('[data-depot-programme]'), e.target.files[0]);
+});
+$('contenu').addEventListener('dragover', (e) => { const z = e.target.closest('[data-depot-programme]'); if (z) { e.preventDefault(); z.classList.add('survol'); } });
+$('contenu').addEventListener('dragleave', (e) => e.target.closest('[data-depot-programme]')?.classList.remove('survol'));
+$('contenu').addEventListener('drop', (e) => {
+  const z = e.target.closest('[data-depot-programme]');
+  if (!z) return;
+  e.preventDefault();
+  deposerVisuelProgramme(z, e.dataTransfer.files[0]);
+});
 
 $('contenu').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-fichier]');
